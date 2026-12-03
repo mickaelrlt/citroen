@@ -56,7 +56,7 @@ export const Route = createFileRoute("/_authenticated/commandes")({
         { name: "modele", label: "Modèle", section: "Véhicule" },
         { name: "immat", label: "Immatriculation", section: "Véhicule" },
         { name: "chassis", label: "N° de châssis (VIN)", section: "Véhicule" },
-        { name: "financement", label: "Financement", type: "select", options: ["LOA", "LLD", "COMPTANT"], section: "Véhicule" },
+        { name: "financement", label: "Financement", type: "select", options: ["LOA", "LLD", "COMPTANT", "Crédit"], section: "Véhicule" },
         { name: "livraison", label: "Date de livraison prévue", type: "date", section: "Véhicule" },
         { name: "note", label: "Note", type: "textarea", section: "Véhicule" },
       ]}
