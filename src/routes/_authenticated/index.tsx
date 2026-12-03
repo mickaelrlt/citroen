@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BellRing, Users, FileCheck2, Car, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Target, Clock, FolderOpen } from "lucide-react";
+import { BellRing, Users, FileCheck2, Car, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Target, Clock, FolderOpen, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useCollection, fmtDate, type BaseItem } from "@/lib/store";
+import { toast } from "sonner";
+import { useCollection, fmtDate, type BaseItem, type CollectionKey } from "@/lib/store";
+import { deleteReminder } from "@/lib/reminders";
 import showroom from "@/assets/showroom-illustration-2.jpg";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -19,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/")({
   component: Index,
 });
 
-type Entry = BaseItem & { type: string; to: "/offres" | "/commandes" | "/rdv"; when: string; title: string; sub: string };
+type Entry = BaseItem & { type: string; to: "/offres" | "/commandes" | "/rdv"; collection: CollectionKey; when: string; title: string; sub: string };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -31,9 +33,13 @@ function EntryList({ items, now }: { items: Entry[]; now: number }) {
       {items.map((r) => {
         const late = new Date(r.when).getTime() <= now;
         const Icon = r.type === "RDV" ? CalendarDays : BellRing;
+        const del = () => {
+          if (!confirm(`Supprimer le rappel de ${r.title} ?`)) return;
+          deleteReminder(r.collection, r).catch(() => toast.error("Suppression du rappel impossible"));
+        };
         return (
-          <li key={r.type + r.id}>
-            <Link to={r.to} className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-secondary">
+          <li key={r.type + r.id} className="flex items-center gap-1">
+            <Link to={r.to} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-secondary">
               <Icon className={`size-4 shrink-0 ${late ? "text-primary" : "text-muted-foreground"}`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{r.title} <span className={`tag ml-1 ${r.type === "RDV" ? "tag-blue" : ""}`}>{r.type}</span></p>
@@ -41,6 +47,11 @@ function EntryList({ items, now }: { items: Entry[]; now: number }) {
               </div>
               <span className={`shrink-0 text-xs ${late ? "font-semibold text-primary" : "text-muted-foreground"}`}>{fmtDate(r.when)}</span>
             </Link>
+            {r.type !== "RDV" && (
+              <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={`Supprimer le rappel de ${r.title}`} onClick={del}>
+                <Trash2 className="size-4" />
+              </Button>
+            )}
           </li>
         );
       })}
@@ -104,11 +115,11 @@ function Index() {
 
   const name = (i: BaseItem) => [i.prenom, i.nom].filter(Boolean).join(" ");
   const rappels: Entry[] = [
-    ...offres.map((i) => ({ ...i, type: "Offre", to: "/offres" as const })),
-    ...commandes.map((i) => ({ ...i, type: "Commande", to: "/commandes" as const })),
+    ...offres.map((i) => ({ ...i, type: "Offre", to: "/offres" as const, collection: "offres" as const })),
+    ...commandes.map((i) => ({ ...i, type: "Commande", to: "/commandes" as const, collection: "commandes" as const })),
   ].filter((i) => i.rappelDate).map((i) => ({ ...i, when: String(i.rappelDate), title: name(i) || String(i.modele ?? ""), sub: String(i.rappelRaison ?? "") }));
   const rdvEntries: Entry[] = rdvs.filter((r) => String(r.date ?? "") >= todayKey).map((r) => ({
-    ...r, type: "RDV", to: "/rdv" as const, when: `${r.date}T${r.heure || "00:00"}`, title: name(r) || "Rendez-vous", sub: String(r.note ?? ""),
+    ...r, type: "RDV", to: "/rdv" as const, collection: "rdv" as const, when: `${r.date}T${r.heure || "00:00"}`, title: name(r) || "Rendez-vous", sub: String(r.note ?? ""),
   }));
   const all = [...rappels, ...rdvEntries].sort((a, b) => a.when.localeCompare(b.when));
   const now = Date.now();

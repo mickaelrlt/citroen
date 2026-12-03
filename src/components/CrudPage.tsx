@@ -10,6 +10,7 @@ import { useCollection, upsert, remove, fmtDate, type BaseItem, type CollectionK
 import { PapiersGrid } from "@/components/PapiersGrid";
 import { ClientDocumentButton } from "@/components/ClientDocumentButton";
 import { asClientDocument, uploadClientDocument, deleteClientDocument } from "@/lib/client-document";
+import { reminderPatch } from "@/lib/reminders";
 
 export interface Field {
   name: string;
@@ -155,10 +156,19 @@ export function CrudPage(p: Props) {
                     {i.rappelDate && (
                       <div className="mt-auto flex items-start gap-2 rounded-lg bg-accent p-2.5 text-sm text-accent-foreground">
                         <BellRing className="mt-0.5 size-4 shrink-0 text-primary" />
-                        <span>
+                        <span className="min-w-0 flex-1">
                           <strong>{fmtDate(i.rappelDate)}</strong>
                           {i.rappelRaison ? ` — ${i.rappelRaison}` : ""}
                         </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="-mr-1 -mt-1 size-7 shrink-0 text-muted-foreground"
+                          aria-label="Supprimer le rappel"
+                          onClick={() => confirm("Supprimer ce rappel ?") && upsert(p.collection, reminderPatch(i)).catch(fail)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
                       </div>
                     )}
                   </article>
