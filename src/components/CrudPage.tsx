@@ -154,7 +154,7 @@ export function CrudPage(p: Props) {
                     <div className="space-y-1 text-sm text-muted-foreground">{p.cardMeta(i)}</div>
                     {pdfField && asClientDocument(i[pdfField.name]) && <ClientDocumentButton document={asClientDocument(i[pdfField.name]) as NonNullable<ReturnType<typeof asClientDocument>>} />}
                     {i.rappelDate && (
-                      <div className="mt-auto flex items-start gap-2 rounded-lg bg-accent p-2.5 text-sm text-accent-foreground">
+                      <div className="group/rap mt-auto flex items-start gap-2 rounded-lg bg-accent p-2.5 text-sm text-accent-foreground">
                         <BellRing className="mt-0.5 size-4 shrink-0 text-primary" />
                         <span className="min-w-0 flex-1">
                           <strong>{fmtDate(i.rappelDate)}</strong>
@@ -163,7 +163,7 @@ export function CrudPage(p: Props) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="-mr-1 -mt-1 size-7 shrink-0 text-muted-foreground"
+                          className="-mr-1 -mt-1 size-7 shrink-0 text-muted-foreground transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover/rap:opacity-100 sm:group-hover/rap:pointer-events-auto sm:group-focus-within/rap:opacity-100 sm:group-focus-within/rap:pointer-events-auto"
                           aria-label="Supprimer le rappel"
                           onClick={() => confirm("Supprimer ce rappel ?") && upsert(p.collection, reminderPatch(i)).catch(fail)}
                         >

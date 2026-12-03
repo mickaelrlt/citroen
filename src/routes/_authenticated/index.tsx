@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { BellRing, Users, FileCheck2, Car, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Target, Clock, FolderOpen, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useCollection, fmtDate, type BaseItem, type CollectionKey } from "@/lib/store";
+import { useCollection, remove, fmtDate, type BaseItem, type CollectionKey } from "@/lib/store";
 import { deleteReminder } from "@/lib/reminders";
 import showroom from "@/assets/showroom-illustration-2.jpg";
 
@@ -34,11 +34,16 @@ function EntryList({ items, now }: { items: Entry[]; now: number }) {
         const late = new Date(r.when).getTime() <= now;
         const Icon = r.type === "RDV" ? CalendarDays : BellRing;
         const del = () => {
+          if (r.type === "RDV") {
+            if (!confirm("Supprimer ce rendez-vous ?")) return;
+            remove("rdv", r.id).catch(() => toast.error("Suppression du rendez-vous impossible"));
+            return;
+          }
           if (!confirm(`Supprimer le rappel de ${r.title} ?`)) return;
           deleteReminder(r.collection, r).catch(() => toast.error("Suppression du rappel impossible"));
         };
         return (
-          <li key={r.type + r.id} className="flex items-center gap-1">
+          <li key={r.type + r.id} className="group flex items-center gap-1">
             <Link to={r.to} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-secondary">
               <Icon className={`size-4 shrink-0 ${late ? "text-primary" : "text-muted-foreground"}`} />
               <div className="min-w-0 flex-1">
@@ -47,11 +52,15 @@ function EntryList({ items, now }: { items: Entry[]; now: number }) {
               </div>
               <span className={`shrink-0 text-xs ${late ? "font-semibold text-primary" : "text-muted-foreground"}`}>{fmtDate(r.when)}</span>
             </Link>
-            {r.type !== "RDV" && (
-              <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={`Supprimer le rappel de ${r.title}`} onClick={del}>
-                <Trash2 className="size-4" />
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={r.type === "RDV" ? `Supprimer le rendez-vous de ${r.title}` : `Supprimer le rappel de ${r.title}`}
+              onClick={del}
+              className="size-8 shrink-0 text-muted-foreground transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto"
+            >
+              <Trash2 className="size-4" />
+            </Button>
           </li>
         );
       })}
